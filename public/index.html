@@ -1,0 +1,50 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TynuURL</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+  <h1>🔗 TynuURL - Shorten Any Link</h1>
+  <input type="text" id="urlInput" placeholder="Enter any URL (http, https, www, ftp, or data:image)">
+  <button onclick="shortenUrl()">Shorten</button>
+  <div id="result"></div>
+</div>
+
+<script>
+async function shortenUrl() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) { 
+    document.getElementById("result").innerText = "❌ Please enter a URL"; 
+    return; 
+  }
+
+  try {
+    const res = await fetch("/shorten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ longUrl: url })
+    });
+
+    const data = await res.json();
+
+    if (data.shortUrl) {
+      // Show short URL
+      document.getElementById("result").innerHTML = `
+        ✅ Short URL: <a href="${data.shortUrl}" target="_blank">${data.shortUrl}</a>
+      `;
+    } else {
+      document.getElementById("result").innerText = "❌ Invalid URL";
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById("result").innerText = "❌ Error occurred";
+  }
+}
+</script>
+</body>
+</html>
