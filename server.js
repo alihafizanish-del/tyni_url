@@ -3,7 +3,7 @@ import fs from "fs";
 import { nanoid } from "nanoid";
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static("public"));
@@ -19,7 +19,7 @@ const writeUrls = (data) => {
   fs.writeFileSync(urlsFile, JSON.stringify(data, null, 2));
 };
 
-// URL validation (allow any URL including data:image)
+// URL validation
 function isValidCustomUrl(url) {
   return /^(https?:\/\/|ftp:\/\/|www\.|data:image\/[a-zA-Z]+;base64,).+/.test(url);
 }
@@ -27,16 +27,20 @@ function isValidCustomUrl(url) {
 // Shorten endpoint
 app.post("/shorten", (req, res) => {
   const { longUrl } = req.body;
+
   if (!longUrl || !isValidCustomUrl(longUrl)) {
     return res.status(400).json({ error: "Invalid URL format" });
   }
 
   const urls = readUrls();
   const shortId = nanoid(6);
+
   urls[shortId] = longUrl;
   writeUrls(urls);
 
-  res.json({ shortUrl: `${req.protocol}://${req.get("host")}/${shortId}` });
+  res.json({
+    shortUrl: `${req.protocol}://${req.get("host")}/${shortId}`
+  });
 });
 
 // Redirect endpoint
@@ -44,11 +48,11 @@ app.get("/:id", (req, res) => {
   const urls = readUrls();
   const longUrl = urls[req.params.id];
 
-  if (!longUrl) return res.status(404).send("URL not found");
+  if (!longUrl) {
+    return res.status(404).send("URL not found");
+  }
 
-  // اگر URL data:image ہو تو redirect نہ کریں بلکہ client side handle کرے
   if (longUrl.startsWith("data:image")) {
-    // Show page with a direct link to the image
     return res.send(`
       <html>
       <body style="text-align:center; padding:50px;">
@@ -61,8 +65,9 @@ app.get("/:id", (req, res) => {
     `);
   }
 
-  // Otherwise, redirect for HTTP/HTTPS/FTP
   res.redirect(longUrl);
 });
 
-app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
